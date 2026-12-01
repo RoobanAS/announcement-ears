@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Announcement Ears</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --accent: #22d3ee; --accent2: #a78bfa;
+      --danger: #f43f5e; --warn: #f59e0b; --text: #f1f5f9; --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    .app { max-width: 480px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; padding: 1rem; }
+    header { text-align: center; padding: 1.5rem 0 1rem; }
+    header h1 { font-size: 1.75rem; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 0.25rem; }
+    .card { background: var(--card); border-radius: 1rem; padding: 1rem 1.25rem; border: 1px solid #334155; margin-bottom: 0.75rem; }
+    .card label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.6rem; }
+    .lang-row { display: flex; gap: 0.5rem; }
+    .lang-row button { flex: 1; padding: 0.6rem; border-radius: 0.6rem; border: 1px solid #475569; background: transparent; color: var(--text); font-size: 0.95rem; cursor: pointer; }
+    .lang-row button.active { background: var(--accent); color: #0f172a; border-color: var(--accent); font-weight: 600; }
+    .number-row { display: flex; gap: 0.5rem; }
+    .number-row input { flex: 1; padding: 0.85rem 1rem; font-size: 1.5rem; letter-spacing: 0.15em; text-align: center; border-radius: 0.75rem; border: 2px solid #475569; background: #0f172a; color: var(--text); font-weight: 700; }
+    .number-row input:focus { outline: none; border-color: var(--accent); }
+    .mic-btn { width: 3.2rem; border-radius: 0.75rem; border: none; background: var(--accent2); font-size: 1.4rem; cursor: pointer; }
+    .primary { width: 100%; padding: 1rem; border: none; border-radius: 0.9rem; background: linear-gradient(135deg, var(--accent), #06b6d4); color: #0f172a; font-size: 1.1rem; font-weight: 700; cursor: pointer; margin-top: 0.5rem; }
+    .primary:disabled { opacity: 0.4; cursor: not-allowed; }
+    .secondary { width: 100%; padding: 0.75rem; border: 1px solid #475569; border-radius: 0.75rem; background: transparent; color: var(--text); font-size: 0.95rem; cursor: pointer; margin-top: 0.5rem; }
+    .status { color: var(--warn); font-size: 0.85rem; text-align: center; margin-top: 0.5rem; }
+    .disclaimer { font-size: 0.75rem; color: var(--muted); text-align: center; margin-top: auto; padding: 1rem 0; }
+    .hidden { display: none !important; }
+    .listening { align-items: center; text-align: center; display: flex; flex-direction: column; gap: 0.75rem; }
+    .pulse-ring { width: 120px; height: 120px; border-radius: 50%; background: rgba(34,211,238,0.15); display: flex; align-items: center; justify-content: center; animation: pulse 2s ease-in-out infinite; margin: 1rem 0; }
+    .pulse-core { font-size: 3rem; }
+    @keyframes pulse { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.08);opacity:0.7} }
+    .train-num { color: var(--accent); font-weight: 800; letter-spacing: 0.05em; }
+    .hint { color: var(--muted); font-size: 0.85rem; }
+    .stop-btn { margin-top: 0.5rem; padding: 0.6rem 1.5rem; border-radius: 2rem; border: 1px solid var(--danger); background: transparent; color: var(--danger); cursor: pointer; }
+    .test-panel { width: 100%; background: var(--card); border-radius: 1rem; padding: 1rem; margin-top: 1rem; border: 1px solid #334155; text-align: left; }
+    .test-panel h3 { font-size: 0.95rem; margin-bottom: 0.25rem; }
+    .small { font-size: 0.75rem; color: var(--muted); margin-bottom: 0.75rem; }
+    .test-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+    .test-btn { padding: 0.5rem; font-size: 0.75rem; border-radius: 0.5rem; border: 1px solid #475569; background: #0f172a; color: var(--text); cursor: pointer; text-align: left; }
+    .log { width: 100%; max-height: 120px; overflow-y: auto; font-size: 0.7rem; color: var(--muted); margin-top: 0.75rem; text-align: left; }
+    .log-line { padding: 0.15rem 0; border-bottom: 1px solid #1e293b; }
+    .alert-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; flex: 1; }
+    .alert-card { width: 100%; border-radius: 1.25rem; border: 2px solid; padding: 2rem 1.5rem; }
+    .alert-screen.confirmed .alert-card { border-color: var(--danger); background: linear-gradient(180deg,#1e293b 0%,#3f1a24 100%); }
+    .alert-screen.maybe .alert-card { border-color: var(--warn); background: linear-gradient(180deg,#1e293b 0%,#3a2e14 100%); }
+    .alert-icon { font-size: 3.5rem; margin-bottom: 0.5rem; }
+    .alert-text { font-size: 1.25rem; font-weight: 600; margin: 0.75rem 0 1.25rem; }
+    .big-value { font-size: 2.5rem; font-weight: 800; color: var(--accent); margin-bottom: 1.5rem; letter-spacing: 0.05em; }
+    footer { text-align: center; padding: 1rem 0 0.5rem; color: var(--muted); font-size: 0.7rem; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Announcement Ears</h1>
+      <p class="subtitle" id="subtitle">Your personal station listener</p>
+    </header>
+
+    <main id="setup" class="setup">
+      <div class="card">
+        <label id="lblTalk">Talk to me in</label>
+        <div class="lang-row" id="userLangRow">
+          <button data-lang="ta" class="active">தமிழ்</button>
+          <button data-lang="hi">हिंदी</button>
+          <button data-lang="en">English</button>
+        </div>
+      </div>
+      <div class="card">
+        <label id="lblStation">Station announces in</label>
+        <div class="lang-row" id="stationLangRow">
+          <button data-lang="en" class="active">English</button>
+          <button data-lang="hi">हिंदी</button>
+          <button data-lang="ta">தமிழ்</button>
+        </div>
+      </div>
+      <div class="card">
+        <label id="lblNumber">Say or type your train number</label>
+        <div class="number-row">
+          <input type="text" inputmode="numeric" maxlength="5" id="trainInput" placeholder="12622" />
+          <button class="mic-btn" id="micBtn" title="Speak number">🎤</button>
+        </div>
+      </div>
+      <button class="primary" id="startBtn" disabled>Start Trip Mode</button>
+      <p class="status" id="status"></p>
+      <p class="disclaimer" id="disclaimer">Assistant only. The display board is the official source.</p>
+    </main>
+
+    <main id="listening" class="listening hidden">
+      <div class="pulse-ring"><div class="pulse-core">🎧</div></div>
+      <h2><span id="listeningLabel">Listening for</span> <span class="train-num" id="listeningNum"></span></h2>
+      <p class="hint">Announcements for other trains are ignored</p>
+      <button class="stop-btn" id="stopBtn">Stop</button>
+      <div class="test-panel">
+        <h3 id="testTitle">Test Station (Demo)</h3>
+        <p class="small">Play these to simulate station announcements</p>
+        <div class="test-btns" id="testBtns"></div>
+      </div>
+      <div class="log" id="log"></div>
+    </main>
+
+    <main id="alertScreen" class="alert-screen hidden">
+      <div class="alert-card">
+        <div class="alert-icon" id="alertIcon">🚨</div>
+        <h2 id="alertTitle">Alert</h2>
+        <p class="alert-text" id="alertText"></p>
+        <div class="big-value" id="bigValue"></div>
+        <button class="primary" id="continueBtn">Continue Listening</button>
+        <button class="secondary" id="stopAlertBtn">Stop</button>
+      </div>
+      <p class="disclaimer">Assistant only. The display board is the official source.</p>
+    </main>
+
+    <footer><small>Built for Scaler × Wispr Flow · India Runs on Voice</small></footer>
+  </div>
+
+  <script>
+    const SPEECH_LANG = { ta: 'ta-IN', hi: 'hi-IN', en: 'en-IN' };
+    const UI = {
+      en: { talk: 'Talk to me in', station: 'Station announces in', number: 'Say or type your train number', start: 'Start Trip Mode', listening: 'Listening for', stop: 'Stop', test: 'Test Station (Demo)', confirmed: 'Alert', maybe: 'Please check the board', disclaimer: 'Assistant only. The display board is the official source.', subtitle: 'Your personal station listener' },
+      hi: { talk: 'मुझसे बात करें', station: 'स्टेशन घोषणा भाषा', number: 'ट्रेन नंबर बोलें या टाइप करें', start: 'ट्रिप मोड शुरू करें', listening: 'सुन रहा हूँ', stop: 'रोकें', test: 'टेस्ट स्टेशन (डेमो)', confirmed: 'अलर्ट', maybe: 'कृपया बोर्ड देखें', disclaimer: 'केवल सहायक। डिस्प्ले बोर्ड आधिकारिक स्रोत है।', subtitle: 'आपका निजी स्टेशन श्रोता' },
+      ta: { talk: 'என்னுடன் பேசுங்கள்', station: 'நிலைய அறிவிப்பு மொழி', number: 'ரயில் எண்ணைச் சொல்லுங்கள் அல்லது தட்டச்சு செய்யுங்கள்', start: 'பயண முறையைத் தொடங்கு', listening: 'கேட்கிறேன்', stop: 'நிறுத்து', test: 'சோதனை நிலையம் (டெமோ)', confirmed: 'எச்சரிக்கை', maybe: 'தயவுசெய்து பலகையைப் பாருங்கள்', disclaimer: 'உதவியாளர் மட்டும். காட்சி பலகை அதிகாரப்பூர்வ ஆதாரம்.', subtitle: 'உங்கள் தனிப்பட்ட நிலைய கேட்பாளர்' }
+    };
+    const PHRASES = {
+      en: { platform: 'Your train. Platform', delay: 'Your train is delayed by', cancelled: 'Your train is cancelled', minutes: 'minutes', check: 'Please check the board' },
+      hi: { platform: 'आपकी ट्रेन। प्लेटफॉर्म', delay: 'आपकी ट्रेन में देरी है', minutes: 'मिनट', cancelled: 'आपकी ट्रेन रद्द है', check: 'कृपया बोर्ड देखें' },
+      ta: { platform: 'உங்கள் ரயில். மேடை', delay: 'உங்கள் ரயில் தாமதமாகிறது', minutes: 'நிமிடங்கள்', cancelled: 'உங்கள் ரயில் ரத்து செய்யப்பட்டது', check: 'தயவுசெய்து பலகையைப் பாருங்கள்' }
+    };
+    const KEYWORDS = {
+      platform: ['platform','प्लेटफॉर्म','प्लेटफार्म','மேடை'],
+      delay: ['delayed','delay','देरी','विलंब','தாமதம்','late'],
+      cancelled: ['cancelled','canceled','रद्द','ரத்து','cancel']
+    };
+    const TESTS = [
+      { text: 'Attention please. Train number one two six two three is arriving on platform number four.', train: '12623', type: 'platform', value: '4', lang: 'en' },
+      { text: 'कृपया ध्यान दें। ट्रेन नंबर एक दो छह दो दो, प्लेटफॉर्म नंबर तीन पर आ रही है।', train: '12622', type: 'platform', value: '3', lang: 'hi' },
+      { text: 'Train number 12951 is delayed by twenty five minutes.', train: '12951', type: 'delay', value: '25', lang: 'en' },
+      { text: 'Attention. Train one two six two two is cancelled due to operational reasons.', train: '12622', type: 'cancelled', value: '', lang: 'en' },
+      { text: 'மேடை மாற்றம். ரயில் எண் ஒன்று இரண்டு ஆறு இரண்டு இரண்டு, மேடை ஐந்துக்கு மாற்றப்பட்டுள்ளது.', train: '12622', type: 'platform', value: '5', lang: 'ta' },
+      { text: 'Train number one two six two four arriving on platform two.', train: '12624', type: 'platform', value: '2', lang: 'en' }
+    ];
+
+    let userLang = 'ta', stationLang = 'en', trainNumber = '', isListening = false, lastAlert = 0;
+    let recognition = null, wakeLock = null;
+
+    const $ = id => document.getElementById(id);
+    function addLog(msg) {
+      const el = $('log');
+      const line = document.createElement('div');
+      line.className = 'log-line';
+      line.textContent = new Date().toLocaleTimeString() + ': ' + msg;
+      el.prepend(line);
+      while (el.children.length > 15) el.lastChild.remove();
+    }
+    function speak(text, lang = userLang) {
+      if (!window.speechSynthesis) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = SPEECH_LANG[lang]; u.rate = 0.9;
+      speechSynthesis.speak(u);
+    }
+    function normalizeNumber(spoken) {
+      const map = { zero:'0',one:'1',two:'2',three:'3',four:'4',five:'5',six:'6',seven:'7',eight:'8',nine:'9',oh:'0',
+        'शून्य':'0','एक':'1','दो':'2','तीन':'3','चार':'4','पांच':'5','पाँच':'5','छह':'6','सात':'7','आठ':'8','नौ':'9',
+        'பூஜ்யம்':'0','ஒன்று':'1','இரண்டு':'2','மூன்று':'3','நான்கு':'4','ஐந்து':'5','ஆறு':'6','ஏழு':'7','எட்டு':'8','ஒன்பது':'9' };
+      let r = spoken.toLowerCase().replace(/[^\w\s\u0900-\u097F\u0B80-\u0BFF]/g,' ');
+      r = r.replace(/double\s+(\w+)/g,(_,w)=> (map[w]||w)+(map[w]||w));
+      Object.entries(map).forEach(([w,d]) => { if(w) r = r.replace(new RegExp('\\b'+w+'\\b','gi'), d); });
+      return r.replace(/\D/g,'').slice(0,5);
+    }
+    function updateUI() {
+      const t = UI[userLang];
+      $('lblTalk').textContent = t.talk;
+      $('lblStation').textContent = t.station;
+      $('lblNumber').textContent = t.number;
+      $('startBtn').textContent = t.start;
+      $('listeningLabel').textContent = t.listening;
+      $('stopBtn').textContent = t.stop;
+      $('testTitle').textContent = t.test;
+      $('disclaimer').textContent = t.disclaimer;
+      $('subtitle').textContent = t.subtitle;
+    }
+    function show(screen) {
+      ['setup','listening','alertScreen'].forEach(id => $(id).classList.add('hidden'));
+      $(screen).classList.remove('hidden');
+    }
+    function process(transcript) {
+      if (!trainNumber) return;
+      const now = Date.now();
+      if (now - lastAlert < 60000) return;
+      const norm = normalizeNumber(transcript);
+      const has = norm.includes(trainNumber) || transcript.includes(trainNumber) || transcript.replace(/\s/g,'').includes(trainNumber);
+      let fuzzy = false;
+      if (!has && norm.length >= 4) {
+        let d = 0;
+        for (let i=0;i<Math.min(5,norm.length);i++) if (norm[i]!==trainNumber[i]) d++;
+        if (d===1) fuzzy = true;
+      }
+      let intent = null, value = '';
+      for (const [k, words] of Object.entries(KEYWORDS)) {
+        if (words.some(w => transcript.includes(w.toLowerCase()))) { intent = k; break; }
+      }
+      if (intent === 'platform') {
+        const m = transcript.match(/(?:platform|प्लेटफॉर्म|மேடை)\s*(?:number|नंबर|எண்)?\s*(\d{1,2})/i) || transcript.match(/(\d{1,2})\s*(?:platform|प्लेटफॉर्म|மேடை)/i);
+        if (m) value = m[1];
+      }
+      if (intent === 'delay') {
+        const m = transcript.match(/(\d{1,3})\s*(?:minutes|मिनट|நிமிட)/i) || transcript.match(/(?:by|देरी)\s*(\d{1,3})/i);
+        if (m) value = m[1];
+      }
+      const p = PHRASES[userLang];
+      if (has && intent) {
+        lastAlert = now;
+        let text = intent==='platform' ? `${p.platform} ${value||'?'}` : intent==='delay' ? `${p.delay} ${value||'?'} ${p.minutes}` : p.cancelled;
+        showAlert('confirmed', text, intent, value);
+        speak(text);
+        if (navigator.vibrate) navigator.vibrate([200,100,200,100,400]);
+        addLog('CONFIRMED: ' + intent + ' ' + value);
+      } else if ((has && !intent) || fuzzy) {
+        lastAlert = now;
+        showAlert('maybe', p.check, null, null);
+        speak(p.check);
+        if (navigator.vibrate) navigator.vibrate([100,50,100]);
+        addLog('MAYBE');
+      }
+    }
+    function showAlert(conf, text, type, value) {
+      const screen = $('alertScreen');
+      screen.className = 'alert-screen ' + conf;
+      $('alertIcon').textContent = conf === 'confirmed' ? '🚨' : '⚠️';
+      $('alertTitle').textContent = conf === 'confirmed' ? UI[userLang].confirmed : UI[userLang].maybe;
+      $('alertText').textContent = text;
+      const bv = $('bigValue');
+      if (conf === 'confirmed' && value) {
+        bv.textContent = type==='platform' ? 'Platform ' + value : type==='delay' ? '+' + value + ' min' : 'CANCELLED';
+        bv.style.display = 'block';
+      } else bv.style.display = 'none';
+      show('alertScreen');
+    }
+    function startListening() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { $('status').textContent = 'Use Chrome for speech recognition'; return; }
+      if (recognition) try { recognition.stop(); } catch(e){}
+      recognition = new SR();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = SPEECH_LANG[stationLang];
+      recognition.onresult = e => {
+        let t = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) t += e.results[i][0].transcript + ' ';
+        t = t.trim().toLowerCase();
+        if (!t) return;
+        addLog('Heard: ' + t.slice(0,70) + '...');
+        process(t);
+      };
+      recognition.onerror = e => {
+        if (e.error === 'no-speech' || e.error === 'aborted') return;
+        addLog('Error: ' + e.error);
+        if (isListening) setTimeout(() => { try { recognition.start(); } catch(e){} }, 1000);
+      };
+      recognition.onend = () => {
+        if (isListening) setTimeout(() => { try { recognition.start(); } catch(e){} }, 300);
+      };
+      try { recognition.start(); isListening = true; } catch(e) { $('status').textContent = 'Mic failed'; }
+    }
+    function stopAll() {
+      isListening = false;
+      if (recognition) try { recognition.stop(); } catch(e){}
+      recognition = null;
+      if (wakeLock) { wakeLock.release(); wakeLock = null; }
+      show('setup');
+    }
+
+    $('userLangRow').onclick = e => {
+      if (e.target.dataset.lang) {
+        userLang = e.target.dataset.lang;
+        [...$('userLangRow').children].forEach(b => b.classList.toggle('active', b.dataset.lang === userLang));
+        updateUI();
+      }
+    };
+    $('stationLangRow').onclick = e => {
+      if (e.target.dataset.lang) {
+        stationLang = e.target.dataset.lang;
+        [...$('stationLangRow').children].forEach(b => b.classList.toggle('active', b.dataset.lang === stationLang));
+      }
+    };
+    $('trainInput').oninput = e => {
+      trainNumber = e.target.value.replace(/\D/g,'').slice(0,5);
+      e.target.value = trainNumber;
+      $('startBtn').disabled = trainNumber.length < 4;
+    };
+    $('micBtn').onclick = () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { $('status').textContent = 'Use Chrome'; return; }
+      const r = new SR();
+      r.lang = SPEECH_LANG[userLang];
+      r.onresult = e => {
+        const spoken = e.results[0][0].transcript;
+        const num = normalizeNumber(spoken);
+        if (num.length >= 4) {
+          trainNumber = num;
+          $('trainInput').value = num;
+          $('startBtn').disabled = false;
+          speak(userLang==='ta' ? 'ரயில் எண் '+num : userLang==='hi' ? 'ट्रेन नंबर '+num : 'Train number '+num);
+          addLog('Voice: '+spoken+' → '+num);
+        } else $('status').textContent = 'Could not understand. Type it.';
+      };
+      r.onerror = () => $('status').textContent = 'Voice failed. Type the number.';
+      r.start();
+    };
+    $('startBtn').onclick = async () => {
+      if (trainNumber.length < 4) return;
+      $('listeningNum').textContent = trainNumber;
+      show('listening');
+      addLog('Trip started for ' + trainNumber);
+      try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch(e){}
+      startListening();
+    };
+    $('stopBtn').onclick = stopAll;
+    $('stopAlertBtn').onclick = stopAll;
+    $('continueBtn').onclick = () => { show('listening'); startListening(); };
+
+    const tb = $('testBtns');
+    TESTS.forEach(a => {
+      const b = document.createElement('button');
+      b.className = 'test-btn';
+      b.textContent = (a.type==='platform'?'📍':a.type==='delay'?'⏱️':'❌') + ' ' + a.train + ' ' + a.type;
+      b.onclick = () => {
+        addLog('Playing test: ' + a.text.slice(0,40) + '...');
+        const u = new SpeechSynthesisUtterance(a.text);
+        u.lang = SPEECH_LANG[a.lang] || 'en-IN';
+        u.rate = 0.85;
+        speechSynthesis.speak(u);
+        setTimeout(() => process(a.text.toLowerCase()), 2200);
+      };
+      tb.appendChild(b);
+    });
+
+    updateUI();
+  </script>
+</body>
+</html>
